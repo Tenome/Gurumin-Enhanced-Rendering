@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Sharp text.** New *Text font* setting under More settings: dialogue, speech
+  bubbles, menus and subtitles are drawn with a TrueType font at the screen
+  resolution instead of the 17-pixel bitmap font (`SharpText`, `SharpTextFont`,
+  `SharpTextBold`). *MS PGothic* keeps the original look, only crisp; the
+  layout does not change. Off by default.
+
 ## 1.5.6 — 2026-12-10
 
 - **Fixed: the Kimono and the Santa outfit can be worn all year** with *Seasonal
