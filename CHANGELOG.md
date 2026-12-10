@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Custom text fonts.** The *Text font* list now offers every installed
+  TrueType/OpenType font, and font files placed in a `fonts` folder next to
+  `gurumin.exe` are loaded for the game only (nothing is installed in Windows)
+  and listed under their family name.
+
 ## 1.5.8 — 2026-12-10
 
 - **Sharp text.** New *Text font* setting under More settings: dialogue, speech
