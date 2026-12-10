@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.9 — 2026-12-10
 
 - **Custom text fonts.** The *Text font* list now offers every installed
   TrueType/OpenType font, and font files placed in a `fonts` folder next to
