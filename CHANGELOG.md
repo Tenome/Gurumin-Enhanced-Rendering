@@ -28,6 +28,10 @@
 
 ## 1.6.0 — 2026-12-10
 
+- **Translations beyond Shift-JIS.** Characters listed in `text\characters.tsv`
+  (up to 628, stored as unassigned Shift-JIS codes) are drawn into the game's
+  font, for the bitmap font and sharp text alike; `tools/unicode_text.py`
+  converts UTF-8 translations. Unattended tests gain a `poke` command.
 - **Sharp text size and edge.** New *Text size* (90% to 120%) and *Text edge*
   (outline or drop shadow) settings under More settings for sharp fonts
   (`SharpTextSize`, `SharpTextEdge`).
