@@ -28,6 +28,9 @@
 
 ## 1.6.0 — 2026-12-10
 
+- **Tidier More settings.** The dialog shows its settings in four groups
+  (Graphics, Text, Parin's costumes, VR first person) in two columns instead of
+  one long list.
 - **Translations beyond Shift-JIS.** Characters listed in `text\characters.tsv`
   (up to 628, stored as unassigned Shift-JIS codes) are drawn into the game's
   font, for the bitmap font and sharp text alike; `tools/unicode_text.py`
