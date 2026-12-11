@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.1 — 2026-12-10
+
+- Upstream fixes from 1.5.7 and 1.6.0 (ObeseCatLord): the Samurai look falls
+  back to the equipped costume if the PSP Outfits hooks it needs are missing;
+  costume voice mappings are restored if the game reloads the sound table; the
+  helmet stubs keep the CPU flags; font listing follows the GDI callback rules;
+  sharp text falls back to the game's font when its texture cannot be used.
+
 ## 1.6.0 — 2026-12-10
 
 - **HD texture packs.** New *HD textures* setting under More settings. Folders
