@@ -28,6 +28,12 @@
 
 ## 1.6.0 — 2026-12-10
 
+- **In-game settings.** F9 or both stick clicks open a settings panel during
+  play for the settings that apply at once (anti-aliasing, shadow edges,
+  texture filtering, sharp text size and edge, free camera); *Save as defaults*
+  writes them to `GuruminModern.ini`.
+- **Unattended tests:** a step after a `shot` now starts when the frame is
+  saved, so short presses right after a shot are not lost.
 - **Tidier More settings.** The dialog shows its settings in four groups
   (Graphics, Text, Parin's costumes, VR first person) in two columns instead of
   one long list.
