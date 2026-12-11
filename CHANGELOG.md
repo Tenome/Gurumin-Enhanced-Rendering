@@ -28,6 +28,10 @@
 
 ## 1.6.0 — 2026-12-10
 
+- **Supersampling.** New *Supersampling* setting under More settings: the game
+  renders at 150% or 200% of the window size and each frame is scaled down to
+  the window (`RenderScale`). Exclusive fullscreen becomes a borderless window
+  of the same size while it is on.
 - **HD texture packs.** New *HD textures* setting under More settings. Folders
   in `textures` are texture packs: a PNG or JPEG named like a game texture
   replaces it, at any larger size, in 32-bit colour with mipmaps (`Textures`,
