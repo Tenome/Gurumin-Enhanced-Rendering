@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **HD texture packs.** New *HD textures* setting under More settings. Folders
+  in `textures` are texture packs: a PNG or JPEG named like a game texture
+  replaces it, at any larger size, in 32-bit colour with mipmaps (`Textures`,
+  `TexturePacks`). *Texture packs + export game textures* writes every texture
+  as PNG to `textures\_export`, sorted into folders by character, enemy, boss,
+  map area and type, with `index.html` listing the models that use each one.
+
 ## 1.5.9 — 2026-12-10
 
 - **Custom text fonts.** The *Text font* list now offers every installed
