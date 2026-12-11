@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 — 2026-12-10
 
 - **HD texture packs.** New *HD textures* setting under More settings. Folders
   in `textures` are texture packs: a PNG or JPEG named like a game texture
