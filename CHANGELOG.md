@@ -28,6 +28,9 @@
 
 ## 1.6.0 — 2026-12-10
 
+- **Sharp text size and edge.** New *Text size* (90% to 120%) and *Text edge*
+  (outline or drop shadow) settings under More settings for sharp fonts
+  (`SharpTextSize`, `SharpTextEdge`).
 - **Soft shadows.** New *Shadow edges* setting under More settings: *Soft* or
   *Softer* blurs each character shadow before it is projected, for soft
   outlines (`ShadowSoftness`).
