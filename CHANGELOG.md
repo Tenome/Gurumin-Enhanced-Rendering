@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.2 — 2026-12-10
+
+- **Fixed: oversized texture pack images.** An image larger than the graphics
+  card allows is refused from its header before any memory is used, and
+  running out of memory while loading a replacement keeps the game's own
+  texture instead of risking a crash.
+
 ## 1.6.1 — 2026-12-10
 
 - Upstream fixes from 1.5.7 and 1.6.0 (ObeseCatLord): the Samurai look falls
