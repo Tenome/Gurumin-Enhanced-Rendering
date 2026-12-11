@@ -28,6 +28,12 @@
 
 ## 1.6.0 — 2026-12-10
 
+- **Soft shadows.** New *Shadow edges* setting under More settings: *Soft* or
+  *Softer* blurs each character shadow before it is projected, for soft
+  outlines (`ShadowSoftness`).
+- **Fix: higher-resolution shadows fell back to 256** when the shadow edge was
+  larger than the screen's longer side (2048 at 1920x1080): the start-up depth
+  buffer was not enlarged, only the one made after a device reset.
 - **Supersampling.** New *Supersampling* setting under More settings: the game
   renders at 150% or 200% of the window size and each frame is scaled down to
   the window (`RenderScale`). Exclusive fullscreen becomes a borderless window
