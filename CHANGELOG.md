@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.0 — 2026-12-11
 
 - **Mod files.** Files in a `mod` folder next to the game (any sub-folder) are
   loaded instead of the game's files of the same name, so script fixes, outfit
