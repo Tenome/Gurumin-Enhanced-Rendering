@@ -4,6 +4,7 @@
 // GuruminModern.ini. Settings that need a restart stay in the launcher.
 #include "settings_overlay_menu.hpp"
 #include <functional>
+#include <memory>
 
 namespace settings_overlay {
 struct Item {
@@ -12,6 +13,7 @@ struct Item {
   std::function<int()> get;
   std::function<void(int)> set; // the new value, or for an action row: run it
   const char *iniKey;           // nullptr for an action row
+  std::function<const char *()> iniText; // saved instead of the number when set
 };
 static std::vector<Item> items;
 static bool open, draining, installed, dirty = true;
@@ -49,7 +51,7 @@ static BOOL WINAPI getKeyboardStateHook(PBYTE keys) {
 template <class Field> static Item choiceItem(const char *label, const char *iniKey, Field &field,
                                               std::vector<gurumin::OverlayChoice> choices) {
   return {label, std::move(choices), [&field] { return int(field); },
-          [&field](int value) { field = static_cast<Field>(value); }, iniKey};
+          [&field](int value) { field = static_cast<Field>(value); }, iniKey, {}};
 }
 static void save() {
   if (!modernIniPath()) {
@@ -61,10 +63,37 @@ static void save() {
     if (item.iniKey) {
       char text[16];
       snprintf(text, sizeof(text), "%d", item.get());
-      ok &= WritePrivateProfileStringA("GuruminModern", item.iniKey, text, modernIni) != FALSE;
+      const char *value = item.iniText ? item.iniText() : text;
+      ok &= WritePrivateProfileStringA("GuruminModern", item.iniKey, value, modernIni) != FALSE;
     }
   status = ok ? "Saved to GuruminModern.ini" : "Could not save";
   log("Settings overlay: save ok=%d", ok);
+}
+// A language row: the value is the place in the installed packs, 0 = English.
+// Voices are files opened per line, so they change at once; the text language
+// is saved here and used from the next start (applyReplacementFiles).
+static void addLanguageItem(const char *label, const char *iniKey, char (&language)[32],
+                            const char *part, bool appliesNow) {
+  auto names = std::make_shared<std::vector<std::string>>(installedLanguages(part));
+  if (names->empty())
+    return;
+  std::vector<gurumin::OverlayChoice> choices{{0, "English"}};
+  for (size_t i = 0; i < names->size(); ++i)
+    choices.push_back({int(i) + 1, (*names)[i].c_str()});
+  auto get = [names, &language] {
+    for (size_t i = 0; i < names->size(); ++i)
+      if (gurumin::sameNoCase((*names)[i].c_str(), language))
+        return int(i) + 1;
+    return 0;
+  };
+  auto set = [names, &language, appliesNow](int value) {
+    snprintf(language, sizeof(language), "%s",
+             value > 0 && value <= int(names->size()) ? (*names)[size_t(value - 1)].c_str()
+                                                      : gurumin::GameLanguage);
+    if (appliesNow)
+      applyReplacementFiles(modernSettings, false);
+  };
+  items.push_back({label, std::move(choices), get, set, iniKey, [&language] { return language; }});
 }
 static void buildItems() {
   using C = std::vector<gurumin::OverlayChoice>;
@@ -94,8 +123,10 @@ static void buildItems() {
     items.push_back(choiceItem("Invert camera up/down", "InvertCameraY", s.invertY,
                                C{{0, "Off"}, {1, "On"}}));
   }
-  items.push_back({"Save as defaults", {}, [] { return 0; }, [](int) { save(); }, nullptr});
-  items.push_back({"Close", {}, [] { return 0; }, [](int) { open = false; }, nullptr});
+  addLanguageItem("Voices", "VoiceLanguage", s.voiceLanguage, "voices", true);
+  addLanguageItem("Text (after a restart)", "TextLanguage", s.textLanguage, "text", false);
+  items.push_back({"Save as defaults", {}, [] { return 0; }, [](int) { save(); }, nullptr, {}});
+  items.push_back({"Close", {}, [] { return 0; }, [](int) { open = false; }, nullptr, {}});
 }
 static void install() {
   if (installed || !supported)

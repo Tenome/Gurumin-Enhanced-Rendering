@@ -98,6 +98,9 @@ struct ModernSettings {
   // the same name. 0 off, 1 on, 2 on and log every file the game opens.
   int modFiles = 1;
   char modFolders[128] = "mod";
+  // Language packs in languages\<name>\ (mod_file_rules.hpp); "English" is the
+  // game's own text and voices.
+  char textLanguage[32] = "English", voiceLanguage[32] = "English";
 };
 // Costume ids as the game numbers them (script global 2501). 13..18 are the
 // PSP outfits, present only when the separate PSP Outfits mod is installed.

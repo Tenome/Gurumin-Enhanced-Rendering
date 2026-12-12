@@ -25,6 +25,47 @@ static void readModFileSettings(gurumin::ModernSettings &s, const char *ini) {
   char folders[sizeof(s.modFolders)] = {};
   GetPrivateProfileStringA("GuruminModern", "ModFolders", "mod", folders, sizeof(folders), ini);
   snprintf(s.modFolders, sizeof(s.modFolders), "%s", folders);
+  auto readLanguage = [&](const char *key, char (&language)[32]) {
+    char name[32] = {};
+    GetPrivateProfileStringA("GuruminModern", key, gurumin::GameLanguage, name, sizeof(name), ini);
+    snprintf(language, sizeof(language), "%s",
+             gurumin::isGameLanguage(name) ? gurumin::GameLanguage : name);
+  };
+  readLanguage("TextLanguage", s.textLanguage);
+  readLanguage("VoiceLanguage", s.voiceLanguage);
+}
+// The game reads its map script and font once, early, so the text language
+// only changes before the game has started (the launcher) or after a restart;
+// voices change at once.
+static char runningTextLanguage[32];
+static void applyReplacementFiles(const gurumin::ModernSettings &s, bool textLanguageToo) {
+  if (textLanguageToo || !runningTextLanguage[0])
+    snprintf(runningTextLanguage, sizeof(runningTextLanguage), "%s", s.textLanguage);
+  mod_files::apply(s.modFiles, s.modFolders,
+                   gurumin::languageFolders(runningTextLanguage, s.voiceLanguage),
+                   mod_files::executableMatches());
+}
+// Language packs in languages\ that have a text (or voices) folder, by name.
+static std::vector<std::string> installedLanguages(const char *part) {
+  std::vector<std::string> names;
+  if (!modernIniPath())
+    return names;
+  std::string game(modernIni, strrchr(modernIni, '\\') + 1);
+  WIN32_FIND_DATAA found;
+  HANDLE search = FindFirstFileA((game + "languages\\*").c_str(), &found);
+  if (search == INVALID_HANDLE_VALUE)
+    return names;
+  do {
+    std::string folder = game + "languages\\" + found.cFileName + "\\" + part;
+    DWORD attributes = GetFileAttributesA(folder.c_str());
+    if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+        gurumin::validLanguageName(found.cFileName) && !gurumin::isGameLanguage(found.cFileName) &&
+        attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY))
+      names.push_back(found.cFileName);
+  } while (FindNextFileA(search, &found));
+  FindClose(search);
+  std::sort(names.begin(), names.end());
+  return names;
 }
 static void loadModernSettings() {
   modernSettings = {};
@@ -218,6 +259,13 @@ static bool saveModernSettings(const gurumin::ModernSettings &s) {
   write("SharpTextEdge", s.sharpTextEdge);
   write("Textures", s.textures);
   write("ModFiles", s.modFiles);
+  for (auto [key, language] : {std::pair{"TextLanguage", s.textLanguage},
+                                std::pair{"VoiceLanguage", s.voiceLanguage}})
+    if (ok) {
+      ok = WritePrivateProfileStringA("GuruminModern", key, language, temp) != FALSE;
+      if (!ok)
+        log("Settings save key=%s error=%lu", key, (unsigned long)GetLastError());
+    }
   if (ok && gurumin::validSharpTextFont(s.sharpTextFont)) {
     ok = WritePrivateProfileStringA("GuruminModern", "SharpTextFont", s.sharpTextFont, temp) != FALSE;
     if (!ok)
@@ -298,6 +346,7 @@ static void listSharpTextFonts(const char *saved) {
   }
   sharpTextFonts = gurumin::orderSharpTextFonts(scalableFonts(""), preferred, saved, aliases);
 }
+static std::vector<std::string> textLanguages, voiceLanguages;
 static INT_PTR CALLBACK moreGraphicsProc(HWND window, UINT message,
                                          WPARAM wParam, LPARAM) {
   if (message == WM_INITDIALOG) {
@@ -319,11 +368,13 @@ static INT_PTR CALLBACK moreGraphicsProc(HWND window, UINT message,
                             "World textures", "Turning", "Smooth turn speed",
                             "Wrist HUD", "Costume look", "PSP outfit voices",
                             "Seasonal outfits", "Font", "HD textures", "Supersampling",
-                            "Shadow edges", "Size", "Edge", "Mod files"};
+                            "Shadow edges", "Size", "Edge", "Mod files",
+                            "Text language", "Voice language"};
     struct Group { const char *title; int column; std::vector<int> rows; };
     const Group groups[] = {
         {"Graphics", 0, {0, 13, 1, 12, 2, 3, 11}},
         {"Text", 0, {10, 14, 15}},
+        {"Language", 0, {17, 18}},
         {"Parin's costumes", 1, {7, 8, 9}},
         {"VR, first person", 1, {4, 5, 6}},
         {"Mods", 1, {16}},
@@ -429,11 +480,22 @@ static INT_PTR CALLBACK moreGraphicsProc(HWND window, UINT message,
     choice(6126,"mod folder (default)",gurumin::ModFilesOn,launcherDraft.modFiles);
     choice(6126,"mod folder + log opened files",gurumin::ModFilesLog,launcherDraft.modFiles);
     choice(6126,"Off (game files only)",gurumin::ModFilesOff,launcherDraft.modFiles);
+    // Language packs in languages\<name>\: item data is the index in the list, 0 = English.
+    textLanguages=installedLanguages("text");
+    voiceLanguages=installedLanguages("voices");
+    for(auto [id,names,current] : {std::tuple{6127,&textLanguages,launcherDraft.textLanguage},
+                                   std::tuple{6128,&voiceLanguages,launcherDraft.voiceLanguage}}) {
+      choice(id,"English (game files)",0,0);
+      for(size_t i=0;i<names->size();++i)
+        choice(id,(*names)[i].c_str(),int(i)+1,
+               gurumin::sameNoCase((*names)[i].c_str(),current)?int(i)+1:-1);
+    }
     control("STATIC","The costume look changes Parin's model, voice and helmet rules; "
             "stats and abilities stay those of the equipped costume. Locked costumes show "
             "the equipped one. HD textures: see textures\\README.txt next to the game. "
             "Supersampling works in a window or borderless, not exclusive fullscreen. "
             "Text size and edge apply to sharp fonts only. Mod files: see mod\\README.txt. "
+            "Languages: packs in languages\\ (see languages\\README.txt). "
             "Changes apply when you accept the main settings window.",
             0,6130,290,columnBottom[1]+2,ColumnWidth,58);
     int buttons = std::max(columnBottom[0], columnBottom[1] + 62);
@@ -446,8 +508,8 @@ static INT_PTR CALLBACK moreGraphicsProc(HWND window, UINT message,
     EndDialog(window,IDCANCEL); return TRUE;
   }
   if(message==WM_COMMAND && LOWORD(wParam)==IDOK) {
-    int values[17];
-    for(int row=0;row<17;++row) {
+    int values[19];
+    for(int row=0;row<19;++row) {
       HWND c=GetDlgItem(window,6110+row);
       LRESULT i=SendMessageA(c,CB_GETCURSEL,0,0);
       if(i==CB_ERR) return TRUE;
@@ -464,7 +526,9 @@ static INT_PTR CALLBACK moreGraphicsProc(HWND window, UINT message,
        values[10]>int(sharpTextFonts.size()) || values[11]<0 || values[11]>2 ||
        !gurumin::validRenderScale(values[12]) || values[13]<0 || values[13]>2 ||
        !gurumin::validSharpTextSize(values[14]) || !gurumin::validSharpTextEdge(values[15]) ||
-       !gurumin::validModFiles(values[16]))
+       !gurumin::validModFiles(values[16]) ||
+       values[17]<0 || values[17]>int(textLanguages.size()) ||
+       values[18]<0 || values[18]>int(voiceLanguages.size()))
       return TRUE;
     launcherDraft.shadowResolution=values[0];
     launcherDraft.antiAliasing=values[1];
@@ -483,6 +547,10 @@ static INT_PTR CALLBACK moreGraphicsProc(HWND window, UINT message,
     launcherDraft.sharpTextSize=values[14];
     launcherDraft.sharpTextEdge=values[15];
     launcherDraft.modFiles=values[16];
+    snprintf(launcherDraft.textLanguage,sizeof(launcherDraft.textLanguage),"%s",
+             values[17] ? textLanguages[values[17]-1].c_str() : gurumin::GameLanguage);
+    snprintf(launcherDraft.voiceLanguage,sizeof(launcherDraft.voiceLanguage),"%s",
+             values[18] ? voiceLanguages[values[18]-1].c_str() : gurumin::GameLanguage);
     if(values[10]>0)
       snprintf(launcherDraft.sharpTextFont,sizeof(launcherDraft.sharpTextFont),"%s",
                sharpTextFonts[values[10]-1].c_str());
@@ -497,7 +565,7 @@ static void openMoreGraphics() {
   std::vector<unsigned char> bytes(sizeof(DLGTEMPLATE)+4+sizeof(title),0);
   auto t=reinterpret_cast<DLGTEMPLATE*>(bytes.data());
   t->style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER;
-  t->cx=572; t->cy=280;
+  t->cx=572; t->cy=304;
   memcpy(bytes.data()+sizeof(DLGTEMPLATE)+4,title,sizeof(title));
   DialogBoxIndirectParamA(GetModuleHandleA(nullptr),t,launcherWindow,
                           moreGraphicsProc,0);
@@ -590,8 +658,7 @@ static BOOL WINAPI launcherEndDialog(HWND window, INT_PTR result) {
     pendingAcceptance = false;
     modernSettings = launcherDraft;
     bool saved = saveModernSettings(modernSettings);
-    mod_files::apply(modernSettings.modFiles, modernSettings.modFolders,
-                     mod_files::executableMatches());
+    applyReplacementFiles(modernSettings, true);
     log("Launcher accepted resolution=%dx%d cap=%d freeCamera=%d vr=%d vrScale=%d costumeLook=%d saved=%d",
         modernSettings.resolution.width, modernSettings.resolution.height,
         modernSettings.frameCap, modernSettings.freeCamera,

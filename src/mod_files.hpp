@@ -436,9 +436,11 @@ static void writeGuide(const std::string &folder) {
     CloseHandle(file);
   }
 }
-// Called from DllMain with the saved settings and again when the launcher's
-// settings are accepted; indexes the folders again when they changed.
-static void apply(int mode, const char *folders, bool executableSupported) {
+// Called from DllMain with the saved settings and again when settings change;
+// indexes the folders again when they changed. Language pack folders come
+// first and are used even when mod files are off.
+static void apply(int mode, const char *modFolders, const std::string &languageFolders,
+                  bool executableSupported) {
   static bool lockReady;
   if (!lockReady) {
     InitializeCriticalSection(&lock);
@@ -446,29 +448,33 @@ static void apply(int mode, const char *folders, bool executableSupported) {
   }
   if (!executableSupported)
     return;
+  std::string folders = languageFolders;
+  if (mode != gurumin::ModFilesOff && modFolders && *modFolders)
+    folders += (folders.empty() ? "" : ",") + std::string(modFolders);
+  int effectiveMode = mode == gurumin::ModFilesOff && !languageFolders.empty() ? gurumin::ModFilesOn : mode;
   EnterCriticalSection(&lock);
-  bool changed = mode != activeMode || activeFolders != folders;
+  bool changed = effectiveMode != activeMode || activeFolders != folders;
   if (changed) {
     activeFolders = folders;
-    if (mode != gurumin::ModFilesOff) {
-      auto list = gurumin::modFolderList(folders);
-      if (!list.empty() && !gurumin::modFolderAbsolute(list[0])) {
+    if (effectiveMode != gurumin::ModFilesOff) {
+      auto list = gurumin::modFolderList(modFolders);
+      if (mode != gurumin::ModFilesOff && !list.empty() && !gurumin::modFolderAbsolute(list[0])) {
         std::string first = gameFolderA() + list[0];
         CreateDirectoryA(first.c_str(), nullptr);
         writeGuide(first);
       }
-      indexFolders(folders);
+      indexFolders(folders.c_str());
     }
     else
       replacements.clear();
-    if (mode == gurumin::ModFilesLog && !openLog)
+    if (effectiveMode == gurumin::ModFilesLog && !openLog)
       openLog = fopen((gameFolderA() + "GuruminModern-files.log").c_str(), "w");
     if (!itmCipherKnown)
       readItmCipher();
   }
-  activeMode = mode;
+  activeMode = effectiveMode;
   LeaveCriticalSection(&lock);
-  if (changed && mode != gurumin::ModFilesOff && (!replacements.empty() || openLog))
+  if (changed && effectiveMode != gurumin::ModFilesOff && (!replacements.empty() || openLog))
     installHooks();
 }
 // Mod folders in priority order (for the texture pack of mod folder images).

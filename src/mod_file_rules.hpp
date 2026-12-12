@@ -58,6 +58,47 @@ inline std::vector<std::string> modFolderList(const char *list) {
   finish();
   return folders;
 }
+// Language packs: languages\<name>\text replaces the game's text (scripts,
+// fonts, title cards, the opening video) and languages\<name>\voices its voice
+// files. English is the game's own files. Packs come before the mod folders.
+constexpr const char *GameLanguage = "English";
+inline bool sameNoCase(const char *a, const char *b) {
+  for (; *a && *b; ++a, ++b)
+    if (lowerAscii(*a) != lowerAscii(*b))
+      return false;
+  return *a == *b;
+}
+// Letters, digits, spaces, '-', '_' and brackets, so a name never splits a
+// folder list or leaves the languages folder.
+inline bool validLanguageName(const char *name) {
+  size_t length = name ? strlen(name) : 0;
+  if (length == 0 || length > 31 || name[0] == ' ')
+    return false;
+  for (const char *p = name; *p; ++p) {
+    char c = lowerAscii(*p);
+    bool allowed = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || strchr(" -_()", c);
+    if (!allowed)
+      return false;
+  }
+  return true;
+}
+inline bool isGameLanguage(const char *name) {
+  return !validLanguageName(name) || sameNoCase(name, GameLanguage);
+}
+// "languages\\Japanese\\text,languages\\Japanese\\voices"; empty for English.
+inline std::string languageFolders(const char *textLanguage, const char *voiceLanguage) {
+  std::string list;
+  auto add = [&](const char *language, const char *part) {
+    if (isGameLanguage(language))
+      return;
+    if (!list.empty())
+      list += ',';
+    list += std::string("languages\\") + language + "\\" + part;
+  };
+  add(textLanguage, "text");
+  add(voiceLanguage, "voices");
+  return list;
+}
 inline bool modFolderAbsolute(const std::string &folder) {
   return (!folder.empty() && (folder[0] == '\\' || folder[0] == '/')) ||
          (folder.size() > 1 && folder[1] == ':');

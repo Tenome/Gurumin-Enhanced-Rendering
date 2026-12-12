@@ -1145,3 +1145,23 @@ feature. HD movies (2x/4x `.mmv`, gurumin-decomp
   Tested with a mod\ map.itm that plays `be.avi` and `op.avi` at New Game:
   credits and the opening showed full screen (`op_sheet.png`).
 
+
+2026-12-11: Language packs (Japanese text and voices)
+- JP vs EN installs: 92 `3ddata\*.itm` (cutscene scripts), `bin\map.itm`,
+  `ddfont8.dat`/`ddfont8s.dat`, `it_107.iti`, `minigm.iti`, `test.dat`, 57 `.mmv`
+  and `op.avi` differ (text set, 156 files); 1162 `wav\*.itm` (voices, same
+  names). `bin\sound.itm` and `bin\gurumin.def` differ but are settings, not
+  language. No two files share a name, so the mod-file loader serves packs.
+- The EN game.exe runs the JP scripts and font unchanged: Japanese subtitles and
+  speaker names in the intro, JP voices (`build\autotest\jp2\sheet.png`). Menus,
+  difficulty help and button prompts are ASCII strings in the EN game.exe
+  (e.g. "Start New Game" at file offset 0x4494c0) and stay English.
+- The JP map gets the English Script Fix by a three-way line merge
+  (`tools/port_script_fixes.py`): of 2054 changes, code changes apply as they
+  are, reworded English lines keep the JP line, and the rest go through
+  `tools/script_fix_japanese.tsv` (translate or drop; the debug-room joke
+  scripts 1442 and 1444 stay JP). Re-encoded with itm_tool, the game accepts it
+  (the encoder reproduces the original JP map.itm byte for byte).
+- The font and map.itm load once, right after the launcher closes (log order),
+  so the launcher's text language applies; the F9 text row only saves it for
+  the next start, while voices switch at once.

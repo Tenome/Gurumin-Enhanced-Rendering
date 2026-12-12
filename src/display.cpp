@@ -2385,7 +2385,7 @@ static LPSTR WINAPI modFilesBootstrap() {
     if (modernIniPath()) {
       gurumin::ModernSettings saved;
       readModFileSettings(saved, modernIni);
-      mod_files::apply(saved.modFiles, saved.modFolders, mod_files::executableMatches());
+      applyReplacementFiles(saved, true);
     }
   }
   return originalGetCommandLine();

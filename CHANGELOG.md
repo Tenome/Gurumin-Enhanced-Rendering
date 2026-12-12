@@ -2,6 +2,11 @@
 
 ## 1.9.0 — 2026-12-11
 
+- **Languages.** Text and voices can each be switched to a language pack
+  (`languages\<Language>\text`, `\voices`) in the launcher or with F9 (voices at
+  once, text after a restart). `tools/make_language_pack.py` builds a Japanese
+  pack from the Japanese release, with the English Script Fix merged into its
+  map script. Menus stay English (they are built into `game.exe`).
 - **Opening and ending videos.** `op.avi` (the opening), `be.avi` and `ed.avi`
   now show in game. The game decoded these videos but never drew them, so only
   the music played over a black screen; the DLL now draws each frame full

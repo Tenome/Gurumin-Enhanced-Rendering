@@ -48,6 +48,17 @@ static void testModFiles() {
   assert(folders.size() == 3 && folders[0] == "mod" && folders[1] == "extra" &&
          folders[2] == "D:\\Mods");
   assert(modFolderList("").empty() && modFolderList(nullptr).empty());
+  assert(!strcmp(defaults.textLanguage, "English") && !strcmp(defaults.voiceLanguage, "English"));
+  assert(validLanguageName("Japanese") && validLanguageName("Portugues (BR)") &&
+         !validLanguageName("") && !validLanguageName("..\\x") && !validLanguageName("a,b") &&
+         !validLanguageName(" x") && !validLanguageName(nullptr));
+  assert(isGameLanguage("english") && isGameLanguage("bad/name") && !isGameLanguage("Japanese"));
+  assert(languageFolders("English", "ENGLISH").empty());
+  assert(languageFolders("Japanese", "English") == "languages\\Japanese\\text");
+  assert(languageFolders("English", "Japanese") == "languages\\Japanese\\voices");
+  auto both = modFolderList(languageFolders("Japanese", "Japanese").c_str());
+  assert(both.size() == 2 && both[0] == "languages\\Japanese\\text" &&
+         both[1] == "languages\\Japanese\\voices");
   assert(modFolderAbsolute("D:\\Mods") && modFolderAbsolute("\\\\server\\x") &&
          !modFolderAbsolute("mod"));
   for (const char *ignored : {"readme.txt", "NOTES.MD", "x.ini", ".cache", "char02b2.png", "a.JPG",

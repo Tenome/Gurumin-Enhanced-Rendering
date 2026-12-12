@@ -204,6 +204,27 @@ same file). `mod\README.txt` is written on the first start with the same notes.
 The files the game opens before the launcher shows use the saved settings; a
 change in the launcher applies to everything read after it.
 
+**Languages.** Text and voices can each come from a language pack in
+`languages\<Language>\text` and `languages\<Language>\voices` next to the game.
+Pick them in the launcher (More settings, Language) or with F9 in the game:
+voices change at once, text the next time the game starts (the game reads its
+map script and font once). A pack holds the files that differ from the English
+game; anything it lacks comes from the game, and a pack wins over `mod` files of
+the same name. `tools/make_language_pack.py` builds one from another language's
+install, for example the Japanese release:
+
+```
+python tools/make_language_pack.py --game <English game> --from <Japanese game> --language Japanese --script-fixes <English Script Fix bin\map.txt> --itm-tool <gurumin-decomp>\tools\itm_tool.py
+```
+
+It copies the 156 text files (scripts, fonts, title cards, the opening video)
+and 1162 voice files, and with `--script-fixes` merges the English Script Fix
+into the Japanese map script (`tools/port_script_fixes.py`), so the PSP outfits
+and fixes stay; the lines the fixes add are in Japanese from
+`tools/script_fix_japanese.tsv` (the PSP release's own lines where it has them),
+except the cast interviews, which stay English. Menus and help text are built
+into the English `game.exe` and stay English.
+
 **Videos.** The opening (`3ddata\op.avi`) and the two credits videos
 (`be.avi`, `ed.avi`) show in game: the game decodes them but never draws them,
 so the DLL draws each frame full screen, letterboxed. They need no codec: the
