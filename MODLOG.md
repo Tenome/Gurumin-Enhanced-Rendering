@@ -1175,3 +1175,19 @@ feature. HD movies (2x/4x `.mmv`, gurumin-decomp
   leaves out every picture whose size differs from the English one (30 files);
   the 31 same-size pictures (speech balloons, window parts) stay. Title correct
   and Japanese dialogue in `build\autotest\jp3`.
+
+2026-12-11: Ready-made language patches (make_language_pack.py --patch)
+- The user's Steam bin\map.itm is already a changed one; the merge needs the
+  original English map, so --english-map names it (with the game's changed map
+  only 6 of 2054 changes merged).
+- Patches checked in game (build\autotest\lang-*):
+  - Korean text (from the Korean release, with its own ddfont8.dat): Hangul
+    subtitles and a Korean title logo made at the English size. Works.
+  - French PSP dub as voices with English text: plays through the intro. Works.
+  - "French text": its map.itm is 94% Japanese lines (3422 of 3653) and its
+    cutscene scripts are the Japanese ones; the game stops at the title with it.
+  - Simplified Chinese text: GBK text, no font; the Shift-JIS font draws other
+    characters (磊・罄).
+- The Japanese text patch (Nov 2 2024) has a spare 3ddata\map.itm next to
+  bin\map.itm; the loader matches by name only, so the tool leaves out files
+  that are not in the folder of the game's file of that name.

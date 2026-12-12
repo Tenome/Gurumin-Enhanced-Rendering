@@ -1,19 +1,26 @@
-r"""Build a language pack (languages\<Language>\text and \voices) from another language's Gurumin install.
+r"""Build a language pack (languages\<Language>\text and \voices) for the Enhanced Rendering mod.
+
+From another language's install of the game:
 
     make_language_pack.py --game <English game folder> --from <other game folder> --language Japanese
-                          [--script-fixes <English Script Fix map.txt or map.itm> --itm-tool <itm_tool.py>]
-                          [--table <translations.tsv>]
+                          [--script-fixes <English Script Fix map.txt> --itm-tool <itm_tool.py>]
 
-Every file of the other install that differs from the English game goes into the pack: wav\*.itm into voices,
-everything else (scripts, fonts, title cards, the opening video, menu pictures) into text. Pictures that are not
-the size of the English one are left out, because the English game.exe draws them with its own layout (the
-English title screen, boss and area banners). Programs, DLLs and settings files (gurumin.def, sound.itm) are
-left out too.
+From ready-made patch folders (made for the Steam release, laid out like the game or flat; give --patch once per
+folder, for example the text and the dub of one language):
 
-With --script-fixes, the fixes made to the English map script are merged into the other language's map script
-(port_script_fixes.py), so the pack keeps the fixes and the PSP outfits. --itm-tool is gurumin-decomp's
-tools/itm_tool.py, used to decode and encode the scripts. For Japanese the table script_fix_japanese.tsv next to
-this tool is used unless --table names another.
+    make_language_pack.py --game <English game folder> --patch "<French text>" --patch "<French PSP dub>"
+                          --language French
+
+Every file that differs from the English game goes into the pack: wav files into voices, everything else
+(scripts, fonts, title cards, the opening video, menu pictures) into text. Pictures that are not the size of the
+English one are left out, because the English game.exe draws them with its own layout (the English title screen,
+boss and area banners). Programs, DLLs, readmes and settings files (gurumin.def, sound.itm) are left out too.
+
+With --script-fixes, the fixes made to the English map script are merged into the pack's map script
+(port_script_fixes.py), so the pack keeps the fixes and the PSP outfits. The merge needs the original English
+map: when the game folder's bin\map.itm is already changed, name the original with --english-map. --itm-tool is
+gurumin-decomp's tools/itm_tool.py. For Japanese, the lines the fixes add are translated by script_fix_japanese.tsv
+next to this tool (--table names another); in other languages they stay English.
 """
 import argparse
 import hashlib
@@ -75,6 +82,41 @@ def language_files(english_game, other_game):
         yield relative, path, part
 
 
+GAME_DATA_FOLDERS = ("3ddata", "bin", "wav")
+
+
+def patch_files(english_game, patch):
+    """(relative path, path in the patch, "text" or "voices") for a ready-made language patch: a folder laid out like
+    the game (3ddata, bin, wav) or a flat folder of files. Files are matched to the game's by name. Left out: files
+    the game does not have (readmes, spare copies), files in another folder than the game's file of that name, and
+    pictures of another size than the English one. A voice patch (mostly wav files) also keeps voice lines the
+    game lacks, which the PSP outfits use."""
+    game_by_name = {}
+    for relative in game_files(english_game):
+        if relative.split(os.sep)[0] in GAME_DATA_FOLDERS:
+            game_by_name.setdefault(os.path.basename(relative), relative)
+    files = sorted(game_files(patch).items())
+    matched = [game_by_name[os.path.basename(r)] for r, _ in files if os.path.basename(r) in game_by_name]
+    voice_patch = sum(r.startswith("wav" + os.sep) for r in matched) * 2 > len(matched)
+    for relative, path in files:
+        name = os.path.basename(relative)
+        game_relative = game_by_name.get(name)
+        if game_relative is None:
+            if voice_patch and name.endswith(".itm"):
+                yield os.path.join("wav", name), path, "voices"
+            else:
+                print("left out (the game has no file of this name): " + relative)
+            continue
+        folder = os.path.dirname(relative)
+        if folder and os.path.basename(folder) != os.path.dirname(game_relative):
+            print("left out (the game has %s in %s): %s" % (name, os.path.dirname(game_relative), relative))
+            continue
+        if picture_size(path) != picture_size(os.path.join(english_game, game_relative)):
+            print("left out (picture of another size): " + relative)
+            continue
+        yield game_relative, path, "voices" if game_relative.startswith("wav" + os.sep) else "text"
+
+
 def load_itm_tool(path):
     spec = importlib.util.spec_from_file_location("itm_tool", path)
     module = importlib.util.module_from_spec(spec)
@@ -95,7 +137,7 @@ def decoded_lines(itm_tool, path):
 
 def fixed_map(args, other_map):
     itm_tool = load_itm_tool(args.itm_tool)
-    english = decoded_lines(itm_tool, os.path.join(args.game, "bin", "map.itm"))
+    english = decoded_lines(itm_tool, args.english_map or os.path.join(args.game, "bin", "map.itm"))
     fixed = decoded_lines(itm_tool, args.script_fixes)
     other = decoded_lines(itm_tool, other_map)
     out, report = port_script_fixes.port(english, fixed, other)
@@ -129,6 +171,12 @@ tools/make_language_pack.py builds a pack from another language's install of the
 """
 
 
+def gurumin_language_name(name):
+    """The names the mod accepts (validLanguageName in mod_file_rules.hpp)."""
+    allowed = set("abcdefghijklmnopqrstuvwxyz0123456789 -_()")
+    return 0 < len(name) <= 31 and name[0] != " " and all(c in allowed for c in name.lower())
+
+
 def write_guide(languages_folder):
     path = os.path.join(languages_folder, "README.txt")
     if not os.path.exists(path):
@@ -138,18 +186,29 @@ def write_guide(languages_folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--game", required=True, help="the English game folder (the pack goes in its languages\\)")
-    parser.add_argument("--from", dest="other", required=True, help="the other language's game folder")
+    parser.add_argument("--from", dest="other", help="the other language's game folder")
+    parser.add_argument("--patch", action="append", default=[],
+                        help="a ready-made language patch folder (text, voices or both); can be given more than once")
     parser.add_argument("--language", required=True, help="the pack's name, e.g. Japanese")
     parser.add_argument("--script-fixes", help="the English Script Fix map.txt or map.itm")
     parser.add_argument("--itm-tool", help="gurumin-decomp tools/itm_tool.py (needed with --script-fixes)")
+    parser.add_argument("--english-map", help="the game's original English map.itm or map.txt, when the game folder "
+                                              "has a changed one (for example the Script Fix itself)")
     parser.add_argument("--table", help="translations for the lines the fixes add (port_script_fixes.py)")
     args = parser.parse_args()
     if args.script_fixes and not args.itm_tool:
         parser.error("--script-fixes needs --itm-tool")
+    if not args.other and not args.patch:
+        parser.error("name the other language's game folder (--from) or a patch folder (--patch)")
+    if not gurumin_language_name(args.language):
+        parser.error("a language name has letters, digits, spaces, '-', '_' and brackets only")
 
     pack = os.path.join(args.game, "languages", args.language)
     counts = {"text": 0, "voices": 0}
-    for relative, path, part in language_files(args.game, args.other):
+    sources = list(language_files(args.game, args.other)) if args.other else []
+    for patch in args.patch:
+        sources += patch_files(args.game, patch)
+    for relative, path, part in sources:
         target = os.path.join(pack, part, relative)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         if args.script_fixes and relative == os.path.join("bin", "map.itm"):

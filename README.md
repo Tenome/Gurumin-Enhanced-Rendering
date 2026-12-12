@@ -227,6 +227,22 @@ and fixes stay; the lines the fixes add are in Japanese from
 except the cast interviews, which stay English. Menus and help text are built
 into the English `game.exe` and stay English.
 
+Ready-made patches for the Steam release (a folder laid out like the game, or a
+flat folder of files) become packs with `--patch`, once per folder:
+
+```
+python tools/make_language_pack.py --game <English game> --patch "<Korean text>" --language Korean
+python tools/make_language_pack.py --game <English game> --patch "<French PSP dub>" --language French
+```
+
+The tool matches files to the game's by name and leaves out readmes, spare
+copies in the wrong folder (for example a second `map.itm` in `3ddata`) and
+pictures of another size. A script you edit yourself (for example in the
+gurumin-decomp tools' script editor) needs no tool: save the `.itm` anywhere
+under `languages\<Language>\text`. Text must be Shift-JIS, which the game's font
+draws, or use the codes of a font the pack brings (`ddfont8.dat`, as the Korean
+patch does); GBK (Simplified Chinese) scripts show as the wrong characters.
+
 **Videos.** The opening (`3ddata\op.avi`) and the two credits videos
 (`be.avi`, `ed.avi`) show in game: the game decodes them but never draws them,
 so the DLL draws each frame full screen, letterboxed. They need no codec: the
