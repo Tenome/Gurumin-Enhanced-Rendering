@@ -435,6 +435,9 @@ int main() {
       placeholders += unicodePlaceholderCode(code);
     assert(placeholders == 628 && unicodePlaceholderCode(0x8540) && !unicodePlaceholderCode(0x857f) &&
            !unicodePlaceholderCode(0x84be) && !unicodePlaceholderCode(0x889f));
+    assert(languageCharacterCode(0x8540) && languageCharacterCode(0x889f) &&
+           languageCharacterCode(0x9ffc) && !languageCharacterCode(0x84be) &&
+           !languageCharacterCode(0xe040) && !languageCharacterCode(0x8260));
     std::string error;
     auto map = parseUnicodeCharacters("\xef\xbb\xbf# test\r\n8540\t\xc3\xb1\r\n\n86A0\t\xe1\xba\xa1\n"
                                       "8260\tA\n8541\tab\n", error);

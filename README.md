@@ -241,7 +241,11 @@ pictures of another size. A script you edit yourself (for example in the
 gurumin-decomp tools' script editor) needs no tool: save the `.itm` anywhere
 under `languages\<Language>\text`. Text must be Shift-JIS, which the game's font
 draws, or use the codes of a font the pack brings (`ddfont8.dat`, as the Korean
-patch does); GBK (Simplified Chinese) scripts show as the wrong characters.
+patch does). A Simplified Chinese patch is in GBK: add `--encoding gbk --itm-tool
+<gurumin-decomp tools/itm_tool.py>` and the tool turns its scripts into
+Shift-JIS. Chinese characters Shift-JIS lacks (about 600 in the Steam patch) get
+spare codes listed in the pack's `text\characters.tsv`, which the mod draws with
+a Windows Chinese font (Microsoft YaHei, SimHei or SimSun).
 
 **Videos.** The opening (`3ddata\op.avi`) and the two credits videos
 (`be.avi`, `ed.avi`) show in game: the game decodes them but never draws them,

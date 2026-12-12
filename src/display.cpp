@@ -1424,7 +1424,7 @@ static void installNativeHooks() {
     log("Native hooks unavailable; leaving native rendering unchanged");
   } else {
     nativeHooksInstalled = true;
-    unicode_text::load();
+    unicode_text::fixDigitWidthTest();
     sharp_text::install();
     movies::install();
   }

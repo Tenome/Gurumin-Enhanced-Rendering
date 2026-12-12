@@ -41,6 +41,7 @@ static char runningTextLanguage[32];
 static void applyReplacementFiles(const gurumin::ModernSettings &s, bool textLanguageToo) {
   if (textLanguageToo || !runningTextLanguage[0])
     snprintf(runningTextLanguage, sizeof(runningTextLanguage), "%s", s.textLanguage);
+  unicode_text::useTextLanguage(runningTextLanguage);
   mod_files::apply(s.modFiles, s.modFolders,
                    gurumin::languageFolders(runningTextLanguage, s.voiceLanguage),
                    mod_files::executableMatches());

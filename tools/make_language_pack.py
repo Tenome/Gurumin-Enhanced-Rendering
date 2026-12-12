@@ -152,6 +152,108 @@ def fixed_map(args, other_map):
     return itm_tool.encode("\r\n".join(out).encode("cp932"), "map.itm")
 
 
+def placeholder_code(code):
+    """Codes Shift-JIS leaves unassigned that have a record in the game's font (unicodePlaceholderCode)."""
+    lead, trail = code >> 8, code & 0xFF
+    if trail < 0x40 or trail == 0x7F or trail > 0xFC:
+        return False
+    return ((lead == 0x84 and trail >= 0xBF) or lead in (0x85, 0x86) or (lead == 0x87 and trail >= 0x9D)
+            or (lead == 0x88 and trail <= 0x9E))
+
+
+def spare_codes(used):
+    """Codes a pack can give its own characters: the unassigned ones first, then rare kanji (0x9ffc down to
+    0x889f) the pack's text does not use. All have a record in the game's font (languageCharacterCode)."""
+    for code in range(0x8440, 0x889F):
+        if placeholder_code(code):
+            yield code
+    for code in range(0x9FFC, 0x889E, -1):
+        trail = code & 0xFF
+        if 0x40 <= trail <= 0xFC and trail != 0x7F and code not in used:
+            yield code
+
+
+def shift_jis_codes(data):
+    codes, i = set(), 0
+    while i < len(data):
+        if (0x81 <= data[i] <= 0x9F or 0xE0 <= data[i] <= 0xFC) and i + 1 < len(data):
+            codes.add(data[i] << 8 | data[i + 1])
+            i += 2
+        else:
+            i += 1
+    return codes
+
+
+def japanese_line(line):
+    if line.startswith(b"##") and b",---," in line:   # a cutscene editor's label, never shown
+        return True
+    try:
+        text = line.decode("cp932")
+    except UnicodeDecodeError:
+        return False
+    return any("぀" <= character <= "ヿ" for character in text)
+
+
+def gbk_line(line, english_lines):
+    """A translated line as text, or the bytes unchanged: lines the English file has, Japanese lines (script
+    commands such as カメラ揺れ, some in half-width katakana) and lines that are not GBK stay as they are."""
+    if line in english_lines or all(b < 0x80 for b in line) or japanese_line(line):
+        return line
+    try:
+        return line.decode("gbk")
+    except UnicodeDecodeError:
+        return line
+
+
+def convert_gbk_text(itm_tool, pack, english_game):
+    """Turns the pack's GBK scripts into Shift-JIS the game can read. Characters Shift-JIS lacks get spare codes,
+    listed in text\\characters.tsv, which the mod draws with a Windows font."""
+    scripts = {}
+    for folder, _, names in os.walk(os.path.join(pack, "text")):
+        for name in names:
+            path = os.path.join(folder, name)
+            if not name.lower().endswith(".itm"):
+                continue
+            plain, ok, kind = itm_tool.decode(open(path, "rb").read(), path)
+            if not ok or kind != 1:
+                continue
+            english = os.path.join(english_game, os.path.relpath(path, os.path.join(pack, "text")))
+            english_lines = set()
+            if os.path.exists(english):
+                english_lines = set(itm_tool.decode(open(english, "rb").read(), english)[0].split(b"\n"))
+            scripts[path] = [gbk_line(line, english_lines) for line in plain.split(b"\n")]
+    used, missing = set(), []
+    for lines in scripts.values():
+        for line in lines:
+            if isinstance(line, bytes):
+                used |= shift_jis_codes(line)
+                continue
+            for character in line:
+                try:
+                    used |= shift_jis_codes(character.encode("cp932"))
+                except UnicodeEncodeError:
+                    if character not in missing:
+                        missing.append(character)
+    codes = dict(zip(missing, spare_codes(used)))
+    if len(codes) < len(missing):
+        sys.exit("%d characters Shift-JIS lacks; only %d spare codes" % (len(missing), len(codes)))
+
+    def shift_jis(character):
+        try:
+            return character.encode("cp932")
+        except UnicodeEncodeError:
+            return codes[character].to_bytes(2, "big")
+
+    for path, lines in scripts.items():
+        plain = b"\n".join(line if isinstance(line, bytes) else b"".join(map(shift_jis, line)) for line in lines)
+        open(path, "wb").write(itm_tool.encode(plain, path))
+    with open(os.path.join(pack, "text", "characters.tsv"), "w", encoding="utf-8", newline="\r\n") as table:
+        table.write("# Characters Shift-JIS lacks, drawn by the mod (made by make_language_pack.py)\n")
+        for character, code in codes.items():
+            table.write("%04X\t%s\n" % (code, character))
+    print("GBK: %d scripts converted, %d characters given spare codes" % (len(scripts), len(codes)))
+
+
 GUIDE = """Gurumin Enhanced Rendering - language packs
 
 Each folder here is a language you can pick in the launcher (More settings, Language) and with F9 in the game:
@@ -195,9 +297,11 @@ def main():
     parser.add_argument("--english-map", help="the game's original English map.itm or map.txt, when the game folder "
                                               "has a changed one (for example the Script Fix itself)")
     parser.add_argument("--table", help="translations for the lines the fixes add (port_script_fixes.py)")
+    parser.add_argument("--encoding", choices=["shift-jis", "gbk"], default="shift-jis",
+                        help="the text's encoding; gbk for Simplified Chinese patches")
     args = parser.parse_args()
-    if args.script_fixes and not args.itm_tool:
-        parser.error("--script-fixes needs --itm-tool")
+    if (args.script_fixes or args.encoding == "gbk") and not args.itm_tool:
+        parser.error("--script-fixes and --encoding gbk need --itm-tool")
     if not args.other and not args.patch:
         parser.error("name the other language's game folder (--from) or a patch folder (--patch)")
     if not gurumin_language_name(args.language):
@@ -216,6 +320,8 @@ def main():
         else:
             shutil.copyfile(path, target)
         counts[part] += 1
+    if args.encoding == "gbk":
+        convert_gbk_text(load_itm_tool(args.itm_tool), pack, args.game)
     write_guide(os.path.dirname(pack))
     print("%s: %d text files, %d voice files" % (pack, counts["text"], counts["voices"]))
 

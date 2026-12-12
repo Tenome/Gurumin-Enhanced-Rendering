@@ -1191,3 +1191,27 @@ feature. HD movies (2x/4x `.mmv`, gurumin-decomp
 - The Japanese text patch (Nov 2 2024) has a spare 3ddata\map.itm next to
   bin\map.itm; the loader matches by name only, so the tool leaves out files
   that are not in the folder of the game's file of that name.
+
+2026-12-11: Simplified Chinese (GBK) packs and the kanji width fix
+- The Steam Chinese patch's scripts are GBK; 59 of its 76 scripts also keep
+  Japanese Shift-JIS lines: the cutscene editor's labels (`##0476,---,2,ｸﾛｽﾌｪｰﾄﾞ`,
+  `カメラ揺れ`), which are valid GBK by chance. make_language_pack.py
+  `--encoding gbk` keeps lines the English file has, `##....,---,` labels and
+  lines that read as Shift-JIS with kana, and turns the rest into Shift-JIS.
+  610 characters Shift-JIS lacks get spare codes, written to the pack's
+  `text\characters.tsv` (the mod loads `languages\<text language>\text\
+  characters.tsv` after the game's own). A pack can also use the kanji codes
+  0x889f-0x9ffc its text does not use, for more than the 628 free codes.
+- Drawing them into the 16x17 bitmap font: bold MS PGothic smears its
+  embedded bitmaps (啊 became a blob), and YaHei at the cell height is small
+  (库). Wide characters (>= U+2E80) are now drawn regular at a 16-pixel em
+  (SimSun first, whose bitmaps have 1-pixel strokes, then YaHei, MS PGothic,
+  Malgun Gothic), centred in 15 columns and rows 0-13.
+- Game bug found on the way: the glyph blit 0x7a3720 gives the digit width
+  (+0x2398) to codes whose stored value (trail byte high) is 0x4f82-0x5882,
+  meant for the full-width digits 0x824f-0x8258, but it also takes every
+  character with trail byte 0x50-0x57 (天 0x9356), so those were 10 texels
+  wide and cut off, in Japanese too. Sharp text saw the different width and
+  fell back to the bitmap ("layout mismatch", 5 texels per line). The DLL
+  rewrites the 16-byte test at 0x7a3816 to also want the lead byte 0x82
+  (checked against the original bytes first).

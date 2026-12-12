@@ -16,6 +16,13 @@
   once, text after a restart). `tools/make_language_pack.py` builds a Japanese
   pack from the Japanese release, with the English Script Fix merged into its
   map script. Menus stay English (they are built into `game.exe`).
+  Ready-made patches become packs with `--patch`; Simplified Chinese (GBK)
+  patches with `--encoding gbk`, their extra characters drawn from the pack's
+  own `text\characters.tsv`.
+- **Fix: kanji cut off.** The game gave every character whose second byte is
+  0x50-0x57 (for example 天) the width of a digit, so about one kanji in 25 was
+  squeezed and cut off, and sharp text fell back to the bitmap font on those
+  lines. Only the full-width digits get the digit width now.
 - **Opening and ending videos.** `op.avi` (the opening), `be.avi` and `ed.avi`
   now show in game. The game decoded these videos but never drew them, so only
   the music played over a black screen; the DLL now draws each frame full
