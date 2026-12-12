@@ -2,6 +2,17 @@
 
 ## 1.9.0 — 2026-12-11
 
+- **Opening and ending videos.** `op.avi` (the opening), `be.avi` and `ed.avi`
+  now show in game. The game decoded these videos but never drew them, so only
+  the music played over a black screen; the DLL now draws each frame full
+  screen, letterboxed. They also play without an installed codec (XviD, LAV):
+  the DLL hands DirectShow Windows' own MPEG-4 decoder, which plays `be.avi` and
+  `ed.avi` too (tagged `FMP4`, which Windows would not pick by itself).
+- **HD movies.** An `.mmv` movie made at 2x or 4x its original size (gurumin-decomp
+  `tools/mmv_tool.py encode ... --template original.mmv`) plays at the
+  original size on screen with the extra detail, for example from the `mod`
+  folder.
+
 - **Mod files.** Files in a `mod` folder next to the game (any sub-folder) are
   loaded instead of the game's files of the same name, so script fixes, outfit
   models and music install without overwriting game files. Scripts (`.itm`) and

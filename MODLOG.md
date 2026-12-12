@@ -1119,3 +1119,29 @@ with no mod folder, while another application was running; not tied to this
 feature. HD movies (2x/4x `.mmv`, gurumin-decomp
 `docs/MOVIES_HD.md`) are a follow-up: `.mmv` files already open through fopen
 (`3ddata\logo.mmv`), but larger frames need the movie decoder's size limits.
+
+2026-12-11: HD movies and the AVI videos
+
+- HD `.mmv` (src/movies.hpp): ported from gurumin-decomp `mod/src/movies.c` to the
+  EN addresses (MmvPlayer::Open 0x7a8f90, DrawToTexture 0x7a8ec0, Close 0x7a9860,
+  VideoSurface::CopyTo 0x7a3f90; memory at player +0x450). Test: `logo.mmv`
+  upscaled to 512x320 with 1-pixel stripes, put in `mod\hdtest`: log "logo.mmv
+  is HD x2", "texture 2048x1024 format 23 pool 2 -> 0"; the logo showed at its
+  usual size with the stripes resolved, and the main menu was normal afterwards.
+- AVIs: `op.avi` is XviD (XVID), `be.avi`/`ed.avi` are FMP4. Windows' Mpeg4s
+  Decoder DMO lists XVID/DX50/MP4S... but not FMP4. A test graph that connects
+  AVI Splitter directly to the DMO decodes all three (2698/3645/3081 frames);
+  frame 1000 against ffmpeg: 48.0 / 41.9 dB PSNR.
+- In game (PlayAVI, script builtin at 0x5ea2a4) with LAV installed: OpenFile
+  succeeds with LAV Video Decoder, but the stream stops after the first frame
+  and the game skips the video. With the DMO added to the graph before OpenFile
+  (src/avi_decoder.hpp, CoCreateInstance import -> IAMMultiMediaStream::OpenFile
+  hook): the video runs for its length and the frames reach the movie texture
+  (sampled pixels lit), but the screen stayed black: the scene-movie draw
+  (0x5d3194, sprite 0x78ae20 for mode 3) is never reached. The user also hears
+  the music but sees no video in their install. The DLL now copies the movie
+  texture (system memory, R5G6B5) into a managed texture and draws it
+  letterboxed before Present while `[0x91f534] == 3` and the stream is open.
+  Tested with a mod\ map.itm that plays `be.avi` and `op.avi` at New Game:
+  credits and the opening showed full screen (`op_sheet.png`).
+

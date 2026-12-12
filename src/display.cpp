@@ -1323,6 +1323,7 @@ static unsigned __fastcall focusCombineHook(void *a, void *, void *b, void *c) {
 #include "sharp_text.hpp"
 #include "mod_files.hpp"
 #include "textures.hpp"
+#include "movies.hpp"
 template <class T>
 static bool nativeHook(uintptr_t rva, T detour, T &original) {
   auto addr = reinterpret_cast<void *>(gameBase + rva);
@@ -1425,12 +1426,15 @@ static void installNativeHooks() {
     nativeHooksInstalled = true;
     unicode_text::load();
     sharp_text::install();
+    movies::install();
   }
 }
 // Defined after the modules that filter the pad poll (autotest, settings overlay).
 static void padPollFilters(int *state);
 static void settingsOverlayBeforePresent(IDirect3DDevice9 *device);
 static void settingsOverlayInstall();
+static void aviDecoderInstall();
+static void aviMoviesBeforePresent(IDirect3DDevice9 *device);
 #include "camera.hpp"
 #include "supersampling.hpp"
 #include "autotest.hpp"
@@ -1523,6 +1527,7 @@ static HRESULT WINAPI presentHook(IDirect3DDevice9 *d, const RECT *a,
         transforms, consts, supported ? game<unsigned>(0x1de47f4) : 0,
         supported ? game<unsigned>(0x1de47f8) : 0);
   }
+  aviMoviesBeforePresent(d);
   settingsOverlayBeforePresent(d);
   autotest::beforePresent(d);
   unicode_text::patchFontRecords();
@@ -2142,6 +2147,7 @@ static HRESULT WINAPI deviceHook(IDirect3D9 *d, UINT a, D3DDEVTYPE type, HWND w,
     supersampling::createChain(*out, *p);
     autotest::install();
     settingsOverlayInstall();
+    aviDecoderInstall();
     if (vrSession)
       vrDeviceCreated(*out);
   }
@@ -2192,6 +2198,7 @@ static bool verifyExecutable() {
 #include "costume.hpp"
 #include "vr.hpp"
 #include "settings_overlay.hpp"
+#include "avi_decoder.hpp"
 static void padPollFilters(int *state) {
   autotest::applyInput(state);
   settings_overlay::filterPad(state);
@@ -2200,6 +2207,8 @@ static void settingsOverlayBeforePresent(IDirect3DDevice9 *device) {
   settings_overlay::beforePresent(device);
 }
 static void settingsOverlayInstall() { settings_overlay::install(); }
+static void aviDecoderInstall() { avi_decoder::install(); }
+static void aviMoviesBeforePresent(IDirect3DDevice9 *device) { avi_decoder::beforePresent(device); }
 static unsigned codeImmediate(uintptr_t rva) {
   unsigned value;
   memcpy(&value, reinterpret_cast<const void *>(gameBase + rva), sizeof(value));

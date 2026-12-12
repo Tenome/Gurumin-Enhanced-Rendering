@@ -204,6 +204,21 @@ same file). `mod\README.txt` is written on the first start with the same notes.
 The files the game opens before the launcher shows use the saved settings; a
 change in the launcher applies to everything read after it.
 
+**Videos.** The opening (`3ddata\op.avi`) and the two credits videos
+(`be.avi`, `ed.avi`) show in game: the game decodes them but never draws them,
+so the DLL draws each frame full screen, letterboxed. They need no codec: the
+DLL gives DirectShow Windows' own MPEG-4 decoder (the `Mpeg4s Decoder DMO`),
+also for `be.avi` and `ed.avi`, whose `FMP4` tag Windows would not match by
+itself. `GuruminModern.log` names the filters each video opened with.
+
+**HD movies.** `.mmv` movies (map backgrounds, title cards, `logo.mmv`) made at
+exactly 2x or 4x their original width and height play at the original size on
+screen with the extra detail. Make them with the gurumin-decomp tools
+(`tools/mmv_tool.py encode <frames> <out.mmv> --template <original.mmv>`, or the
+Movies tab of `gurumin_tools_gui.py`) and put them in `mod`. The movie marks
+itself as HD in its palette's spare bytes; without this DLL the game would draw
+it 2x or 4x too large.
+
 **Costume voices** come from the PSP version and play as they did there, for
 the costume Parin is drawn in: the Nurse, Swimsuit and Santa lines always, the
 others with their helmet (Kimono with the Magic Hood, Work Uniform with the
