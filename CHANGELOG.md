@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Translated menus.** A language pack's `text\menus.tsv` (UTF-8,
+  `English<TAB>translation`) translates the menus, help lines and messages
+  built into `game.exe`. `tools/menu_strings.py` lists all 189 of them. The
+  Japanese pack now gets the Japanese release's own menu wording
+  (`tools/menus_japanese.tsv`, added by `make_language_pack.py`).
+
 ## 1.11.0 — 2026-12-11
 
 - **Adding a translation.** The README has a step-by-step guide (example:

@@ -1228,3 +1228,21 @@ feature. HD movies (2x/4x `.mmv`, gurumin-decomp
   fell back to the bitmap ("layout mismatch", 5 texels per line). The DLL
   rewrites the 16-byte test at 0x7a3816 to also want the lead byte 0x82
   (checked against the original bytes first).
+
+2026-12-11: translated menus (text\menus.tsv)
+- The menus, help lines and messages are ASCII strings in game.exe's .rdata,
+  used through absolute addresses. Every use is in .reloc (HIGHLOW), so
+  src/menu_text.hpp indexes the relocation sites in .text whose value points
+  into .rdata, and points the sites of a translated string at the translation
+  (Shift-JIS, or characters.tsv codes for other letters). Re-applying restores
+  the English addresses first. Only for timestamp 0x553e3cc7.
+- ASCII the text drawing (0x7a2790) does not read as one byte (`,` `/` `%` and
+  others) would start a two-byte code, so translations write them full-width.
+- tools/menu_strings.py lists the shown strings (189): relocation targets in
+  .rdata that look like text, up to the JPEG library's copyright, minus file
+  names, formats and log lines.
+- The Japanese release keeps its menu text in bin\APP.dll; tools/
+  menus_japanese.tsv takes its wording (134 lines; names left out, since the
+  game may compare them). Checked in game: main menu, name entry, mouse hints.
+- Windows message boxes get the same bytes, which only Japanese Windows shows.
+
