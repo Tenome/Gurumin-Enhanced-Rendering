@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.1 — 2026-12-11
+
+- **Fixed the title screen with a language pack.** `tools/make_language_pack.py`
+  copied every file that differs, including pictures the English release redrew
+  at another size (the title screen, item icons, boss banners, story movies).
+  The English `game.exe` drew them blown up and cut off. Those pictures now stay
+  English. Delete `languages\Japanese` and run the tool again to fix a pack
+  built with 1.10.0.
+
 ## 1.10.0 — 2026-12-11
 
 - **Languages.** Text and voices can each be switched to a language pack
