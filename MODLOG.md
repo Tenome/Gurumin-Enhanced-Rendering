@@ -677,6 +677,19 @@ Runtime evidence (E: test install with the PSP Outfits mod, Leopard save):
   confirmed the sword and the Samurai lines with the Samurai Helm.
 - Test install files restored to their backed-up hashes afterwards.
 
+## 2026-12-10: costume file table, Script Fixes 10.20.2026
+
+- README gained a table of each costume's model, voice files, helmet and file
+  source, and the list of files the PSP features need.
+- Tenome Script Fixes release 10.20.2026 (PSP Outfits zip, map.itm sha1
+  f69b153f): SE rows 0-963 equal the installed Oct 28 map's; rows 964-1053 are
+  pspv1331..pspv1420; rows 1054-1099 are empty. The mod keeps existing pspv rows
+  and adds the 43 Kimono..Swimsuit rows from 1054, so the two do not overlap.
+- The PC wav folder also has vse23/24/25/28/29. In the PSP map these are the
+  PSP outfits' rows (vse28 1331-1345 Vampire, vse24 1356-1360 Samurai, vse25
+  1364-1375 Princess, vse23 1376-1390 Armor, vse29 1394-1405 Witch). They differ
+  from the pspv files (pspv1331 != vse28_00). Not used yet.
+
 ## 2026-12-10: PSP outfit voice setting, Samurai Sword name, locked labels
 
 - Voice language: PSP USA ISO `vag` (English) and `vag_jp` durations: vse28_00
