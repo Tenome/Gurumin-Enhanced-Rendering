@@ -19,6 +19,8 @@
   Ready-made patches become packs with `--patch`; Simplified Chinese (GBK)
   patches with `--encoding gbk`, their extra characters drawn from the pack's
   own `text\characters.tsv`.
+- **Adding a translation.** The README has a step-by-step guide (example:
+  Spanish) for making a language pack that players only unzip.
 - **Fix: kanji cut off.** The game gave every character whose second byte is
   0x50-0x57 (for example 天) the width of a digit, so about one kanji in 25 was
   squeezed and cut off, and sharp text fell back to the bitmap font on those

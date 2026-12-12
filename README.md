@@ -247,6 +247,56 @@ Shift-JIS. Chinese characters Shift-JIS lacks (about 600 in the Steam patch) get
 spare codes listed in the pack's `text\characters.tsv`, which the mod draws with
 a Windows Chinese font (Microsoft YaHei, SimHei or SimSun).
 
+**Adding a new translation (example: Spanish).** A translation is a folder of
+translated game scripts; players only unzip it, no tools needed. To make one:
+
+1. Decode the English scripts to text. The dialogue, menus inside the game
+   world and item text are in `bin\map.itm`; cutscene subtitles are in the
+   `3ddata` scripts (`open*.itm`, `dkt_*.itm`, `bs*.itm` and others). Use
+   gurumin-decomp's `tools/itm_tool.py` (or a script editor that reads `.itm`):
+
+   ```
+   python itm_tool.py decode "<game>\bin\map.itm" map.txt
+   ```
+
+2. Translate only the text: the strings in `Message(...)` and `SelText(...)`
+   in `map.txt`, and the subtitle field of `##0123,ZIM,<text>,...` lines in the
+   cutscene scripts. Leave commands, numbers and the `##0123,---,` editor labels
+   as they are, and keep lines about as long as the English ones (the game
+   breaks lines where the script does). Save the translation as UTF-8.
+3. Turn letters Shift-JIS lacks (á é í ó ú ñ ü ¿ ¡) into codes the mod draws,
+   using one `characters.tsv` for the whole translation:
+
+   ```
+   python tools/unicode_text.py encode map_es.txt map_game.txt --map characters.tsv
+   ```
+
+4. Encode each script back to `.itm` under its game name (the game checks the
+   file's checksum and skips a broken one):
+
+   ```
+   python itm_tool.py encode map_game.txt "<game>\languages\Spanish\text\bin\map.itm" --name map.itm
+   ```
+
+5. Put `characters.tsv` in `languages\Spanish\text\`. The pack is then:
+
+   ```
+   languages\Spanish\text\bin\map.itm
+   languages\Spanish\text\3ddata\open1_1.itm   (and the other cutscene scripts)
+   languages\Spanish\text\characters.tsv
+   languages\Spanish\voices\                   (optional: a dub, wav\*.itm names)
+   ```
+
+6. Pick Spanish in the launcher (More settings, Language, Text language) and
+   play. Files the pack lacks stay English, so a pack can be translated a bit
+   at a time. To share it, zip the `languages\Spanish` folder; players unzip it
+   into the game folder and pick it the same way.
+
+Menus and help text are built into `game.exe` and stay English. Pictures with
+words (title cards, speech balloons) can be translated too if they keep the
+English picture's size. A translation already made as a patch for the Steam
+release becomes a pack with `make_language_pack.py --patch`, as above.
+
 **Videos.** The opening (`3ddata\op.avi`) and the two credits videos
 (`be.avi`, `ed.avi`) show in game: the game decodes them but never draws them,
 so the DLL draws each frame full screen, letterboxed. They need no codec: the
