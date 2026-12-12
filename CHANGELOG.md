@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.9.0 — 2026-12-11
+## 1.10.0 — 2026-12-11
 
 - **Languages.** Text and voices can each be switched to a language pack
   (`languages\<Language>\text`, `\voices`) in the launcher or with F9 (voices at
@@ -17,6 +17,8 @@
   `tools/mmv_tool.py encode ... --template original.mmv`) plays at the
   original size on screen with the extra detail, for example from the `mod`
   folder.
+
+## 1.9.0 — 2026-12-11
 
 - **Mod files.** Files in a `mod` folder next to the game (any sub-folder) are
   loaded instead of the game's files of the same name, so script fixes, outfit
