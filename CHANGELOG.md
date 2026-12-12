@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.11.0 — 2026-12-11
+
+- **Adding a translation.** The README has a step-by-step guide (example:
+  Spanish) for making a language pack that players only unzip into the game
+  folder and pick in the launcher.
+- **Language packs from ready-made patches.** `tools/make_language_pack.py
+  --patch <folder>` turns a translation patch made for the Steam release (Korean
+  text, French PSP dub, ...) into a pack, leaving out readmes, spare copies and
+  pictures of another size. `--english-map` names the original English map
+  when the game's own was already changed.
+- **Simplified Chinese.** GBK patches become packs with `--encoding gbk`.
+  Chinese characters Shift-JIS lacks get spare codes, listed in the pack's own
+  `text\characters.tsv`, and the DLL draws them with a Windows Chinese font
+  (SimSun, Microsoft YaHei), crisp in the bitmap font and with sharp text.
+- **Fix: kanji cut off.** The game gave every character whose second byte is
+  0x50-0x57 (for example 天) the width of a digit, so about one kanji in 25 was
+  squeezed and cut off, in Japanese too, and sharp text fell back to the bitmap
+  font on those lines. Only the full-width digits get the digit width now.
+
 ## 1.10.1 — 2026-12-11
 
 - **Fixed the title screen with a language pack.** `tools/make_language_pack.py`
@@ -16,15 +35,6 @@
   once, text after a restart). `tools/make_language_pack.py` builds a Japanese
   pack from the Japanese release, with the English Script Fix merged into its
   map script. Menus stay English (they are built into `game.exe`).
-  Ready-made patches become packs with `--patch`; Simplified Chinese (GBK)
-  patches with `--encoding gbk`, their extra characters drawn from the pack's
-  own `text\characters.tsv`.
-- **Adding a translation.** The README has a step-by-step guide (example:
-  Spanish) for making a language pack that players only unzip.
-- **Fix: kanji cut off.** The game gave every character whose second byte is
-  0x50-0x57 (for example 天) the width of a digit, so about one kanji in 25 was
-  squeezed and cut off, and sharp text fell back to the bitmap font on those
-  lines. Only the full-width digits get the digit width now.
 - **Opening and ending videos.** `op.avi` (the opening), `be.avi` and `ed.avi`
   now show in game. The game decoded these videos but never drew them, so only
   the music played over a black screen; the DLL now draws each frame full
