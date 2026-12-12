@@ -5,8 +5,10 @@ r"""Build a language pack (languages\<Language>\text and \voices) from another l
                           [--table <translations.tsv>]
 
 Every file of the other install that differs from the English game goes into the pack: wav\*.itm into voices,
-everything else (scripts, fonts, title cards, the opening video, textured menus) into text. Programs, DLLs and
-settings files (gurumin.def, sound.itm) are left out.
+everything else (scripts, fonts, title cards, the opening video, menu pictures) into text. Pictures that are not
+the size of the English one are left out, because the English game.exe draws them with its own layout (the
+English title screen, boss and area banners). Programs, DLLs and settings files (gurumin.def, sound.itm) are
+left out too.
 
 With --script-fixes, the fixes made to the English map script are merged into the other language's map script
 (port_script_fixes.py), so the pack keeps the fixes and the PSP outfits. --itm-tool is gurumin-decomp's
@@ -18,6 +20,7 @@ import hashlib
 import importlib.util
 import os
 import shutil
+import struct
 import sys
 
 import port_script_fixes
@@ -41,14 +44,32 @@ def same_content(a, b):
     return hashlib.md5(open(a, "rb").read()).digest() == hashlib.md5(open(b, "rb").read()).digest()
 
 
+def picture_size(path):
+    """(width, height) of a picture the English program lays out by its own coordinates, or None for other files.
+    .mmv: u16 width and height after "MV". .iti: u32 width and height after the id. .itm: a BMP (trailer type 0)."""
+    data = open(path, "rb").read()
+    extension = os.path.splitext(path)[1].lower()
+    if extension == ".mmv":
+        return struct.unpack_from("<HH", data, 2)
+    if extension == ".iti":
+        return struct.unpack_from("<II", data, 4)
+    if extension == ".itm" and len(data) >= 12 and struct.unpack_from("<i", data, len(data) - 12)[0] == 0:
+        return len(data)   # scrambled BMP: the same size in bytes means the same width and height
+    return None
+
+
 def language_files(english_game, other_game):
-    """(relative path, path in the other game, "text" or "voices") for every file that differs."""
+    """(relative path, path in the other game, "text" or "voices") for every file that differs. Pictures of
+    another size than the English one are left out: the English game.exe draws them with the English layout."""
     english = game_files(english_game)
     for relative, path in sorted(game_files(other_game).items()):
         name = os.path.basename(relative)
         if name in NOT_LANGUAGE_FILES or os.path.splitext(name)[1] in NOT_LANGUAGE_EXTENSIONS:
             continue
         if relative not in english or same_content(path, english[relative]):
+            continue
+        if picture_size(path) != picture_size(english[relative]):
+            print("left out (picture of another size): " + relative)
             continue
         part = "voices" if relative.startswith("wav" + os.sep) else "text"
         yield relative, path, part

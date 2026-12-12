@@ -1165,3 +1165,13 @@ feature. HD movies (2x/4x `.mmv`, gurumin-decomp
 - The font and map.itm load once, right after the launcher closes (log order),
   so the launcher's text language applies; the F9 text row only saves it for
   the next start, while voices switch at once.
+
+- Fix (1.10.1): the first pack copied every differing file, and the title
+  screen broke (logo blown up and cut off). Some 3ddata `.itm` are BMP pictures
+  (trailer type 0), not scripts: `menu3.itm`/`menu3a.itm` (title screen) are
+  twice the size in EN, as are `kb003s.itm`, `it_107.iti`, `minigm.iti`, the
+  boss, gym/home/lake/park and `mosbe` banners and the `part*.mmv` story movies.
+  The EN game.exe cuts them with EN coordinates. make_language_pack.py now
+  leaves out every picture whose size differs from the English one (30 files);
+  the 31 same-size pictures (speech balloons, window parts) stay. Title correct
+  and Japanese dialogue in `build\autotest\jp3`.

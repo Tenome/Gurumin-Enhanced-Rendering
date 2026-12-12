@@ -217,8 +217,10 @@ install, for example the Japanese release:
 python tools/make_language_pack.py --game <English game> --from <Japanese game> --language Japanese --script-fixes <English Script Fix bin\map.txt> --itm-tool <gurumin-decomp>\tools\itm_tool.py
 ```
 
-It copies the 156 text files (scripts, fonts, title cards, the opening video)
-and 1162 voice files, and with `--script-fixes` merges the English Script Fix
+It copies 126 text files (scripts, fonts, area title cards, speech balloons,
+the opening video) and 1162 voice files. Pictures that are not the size of the
+English one (the title screen, item icons, boss banners, story movies) stay
+English, because the English `game.exe` draws them with its own layout; and with `--script-fixes` merges the English Script Fix
 into the Japanese map script (`tools/port_script_fixes.py`), so the PSP outfits
 and fixes stay; the lines the fixes add are in Japanese from
 `tools/script_fix_japanese.tsv` (the PSP release's own lines where it has them),
